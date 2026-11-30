@@ -48,7 +48,7 @@ def build_svg(
 ) -> str:
     label_x = 122
     bar_x = 132
-    max_bar_w = 375.0  # leaves ~233px on right for value + percentage + optional range text
+    max_bar_w = 355.0  # leaves ~293px on right for clear labels + range text
 
     candidates = [current, bear, conservative, base, bull, 1e-6]
     if consensus is not None:
@@ -67,18 +67,24 @@ def build_svg(
         ("乐观情景", bull, "#34d399", "#047857", 136),
     ]
     has_street = consensus is not None
-    svg_h = 212 if has_street else 172
-    axis_bottom = 198 if has_street else 160
+    svg_h = 216 if has_street else 172
+    axis_bottom = 200 if has_street else 160
 
     cur_x = x_pos(current)
     cur_label = "现价 {} {}".format(fmt_price(current), currency)
     badge_w = max(92, len(cur_label) * 7 + 16)
-    badge_x = max(bar_x - 20, min(cur_x - badge_w / 2.0, 730 - badge_w))
+    badge_x = max(bar_x - 20, min(cur_x - badge_w / 2.0, 770 - badge_w))
+
+    halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"'
 
     svg_lines = [
-        '<svg viewBox="0 0 740 {h}" role="img" aria-label="SOTP 四档情景与投行一致目标价对比图">'.format(h=svg_h),
+        '<svg viewBox="0 0 780 {h}" role="img" aria-label="SOTP 四档情景与投行一致目标价对比图">'.format(h=svg_h),
         '  <line x1="{bx}" y1="26" x2="{bx}" y2="{ab}" stroke="#cbd5e1" stroke-width="1"/>'.format(
             bx=bar_x, ab=axis_bottom
+        ),
+        # Current price dashed benchmark line behind text labels so it never cuts across digits
+        '  <line x1="{cx:.1f}" y1="22" x2="{cx:.1f}" y2="{ab}" stroke="#0f2942" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85"/>'.format(
+            cx=cur_x, ab=axis_bottom + 2
         ),
     ]
 
@@ -92,28 +98,32 @@ def build_svg(
             )
         )
         svg_lines.append(
-            '  <rect x="{bx}" y="{ry}" width="{w:.1f}" height="19" rx="4" fill="{fl}"/>'.format(
+            '  <rect x="{bx}" y="{ry}" width="{w:.1f}" height="19" rx="4" fill="{fl}" fill-opacity="0.92"/>'.format(
                 bx=bar_x, ry=y, w=w, fl=fill
             )
         )
         svg_lines.append(
-            '  <text x="{tx:.1f}" y="{ty}" font-size="11" fill="{tc}" font-weight="700">{vt}</text>'.format(
-                tx=bar_x + w + 8, ty=y + 13.5, tc=text_color, vt=html.escape(val_text)
+            '  <text x="{tx:.1f}" y="{ty}" font-size="11" fill="{tc}" font-weight="700" {hl}>{vt}</text>'.format(
+                tx=bar_x + w + 8, ty=y + 13.5, tc=text_color, hl=halo, vt=html.escape(val_text)
             )
         )
 
     if has_street and consensus is not None:
         y = 172
         svg_lines.append(
-            '  <line x1="{bx}" y1="163" x2="726" y2="163" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="2 2"/>'.format(
+            '  <line x1="{bx}" y1="163" x2="766" y2="163" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="2 2"/>'.format(
                 bx=bar_x
             )
         )
         w = max(4.0, (max(consensus, 0.0) / scale_max) * max_bar_w)
+        mean_x = bar_x + w
         pct_str = fmt_pct(consensus, current)
-        val_text = "{} {} ({})".format(fmt_price(consensus), currency, pct_str)
         if street_low is not None and street_high is not None:
-            val_text += " [{}~{}]".format(fmt_price(street_low), fmt_price(street_high))
+            val_text = "均值 {} ({}) · 区间 {}~{}".format(
+                fmt_price(consensus), pct_str, fmt_price(street_low), fmt_price(street_high)
+            )
+        else:
+            val_text = "均值 {} {} ({})".format(fmt_price(consensus), currency, pct_str)
 
         svg_lines.append(
             '  <text x="{lx}" y="{ty}" text-anchor="end" font-size="11.5" fill="#6d28d9" font-weight="700">投行一致预期</text>'.format(
@@ -121,45 +131,48 @@ def build_svg(
             )
         )
         svg_lines.append(
-            '  <rect x="{bx}" y="{ry}" width="{w:.1f}" height="19" rx="4" fill="#c4b5fd"/>'.format(
+            '  <rect x="{bx}" y="{ry}" width="{w:.1f}" height="19" rx="4" fill="#ddd6fe" fill-opacity="0.92"/>'.format(
                 bx=bar_x, ry=y, w=w
             )
         )
-        # Optional low-high whisker overlay
+        # Optional low-high whisker overlay + explicit dot at consensus mean
         if street_low is not None and street_high is not None and street_high > street_low:
             lx_p = x_pos(street_low)
             hx_p = x_pos(street_high)
             mid_y = y + 9.5
             svg_lines.append(
-                '  <line x1="{lx:.1f}" y1="{my}" x2="{hx:.1f}" y2="{my}" stroke="#6d28d9" stroke-width="2"/>'.format(
+                '  <line x1="{lx:.1f}" y1="{my}" x2="{hx:.1f}" y2="{my}" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="3 2"/>'.format(
                     lx=lx_p, hx=hx_p, my=mid_y
                 )
             )
             svg_lines.append(
-                '  <line x1="{lx:.1f}" y1="{y1}" x2="{lx:.1f}" y2="{y2}" stroke="#6d28d9" stroke-width="2"/>'.format(
+                '  <line x1="{lx:.1f}" y1="{y1}" x2="{lx:.1f}" y2="{y2}" stroke="#7c3aed" stroke-width="2"/>'.format(
                     lx=lx_p, y1=y + 4, y2=y + 15
                 )
             )
             svg_lines.append(
-                '  <line x1="{hx:.1f}" y1="{y1}" x2="{hx:.1f}" y2="{y2}" stroke="#6d28d9" stroke-width="2"/>'.format(
+                '  <line x1="{hx:.1f}" y1="{y1}" x2="{hx:.1f}" y2="{y2}" stroke="#7c3aed" stroke-width="2"/>'.format(
                     hx=hx_p, y1=y + 4, y2=y + 15
                 )
             )
-            text_x = max(bar_x + w, hx_p) + 8
+            text_x = max(mean_x, hx_p) + 10
         else:
-            text_x = bar_x + w + 8
+            text_x = mean_x + 10
 
+        # Explicit marker dot at consensus mean so viewer never confuses mean with whisker max
         svg_lines.append(
-            '  <text x="{tx:.1f}" y="{ty}" font-size="10.8" fill="#6d28d9" font-weight="700">{vt}</text>'.format(
-                tx=text_x, ty=y + 13.5, vt=html.escape(val_text)
+            '  <circle cx="{mx:.1f}" cy="{my}" r="4.5" fill="#6d28d9" stroke="#ffffff" stroke-width="1.5"/>'.format(
+                mx=mean_x, my=y + 9.5
+            )
+        )
+        svg_lines.append(
+            '  <text x="{tx:.1f}" y="{ty}" font-size="10.8" fill="#6d28d9" font-weight="700" {hl}>{vt}</text>'.format(
+                tx=text_x, ty=y + 13.5, hl=halo, vt=html.escape(val_text)
             )
         )
 
-    # Current price dashed benchmark line on top of bars
+    # Current price badge at top
     svg_lines.extend([
-        '  <line x1="{cx:.1f}" y1="22" x2="{cx:.1f}" y2="{ab}" stroke="#0f2942" stroke-width="1.6" stroke-dasharray="4 3"/>'.format(
-            cx=cur_x, ab=axis_bottom + 2
-        ),
         '  <rect x="{bx:.1f}" y="2" width="{bw:.1f}" height="19" rx="4" fill="#0f2942"/>'.format(
             bx=badge_x, bw=badge_w
         ),
