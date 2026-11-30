@@ -12,8 +12,10 @@ Generates a clean, print-friendly horizontal bar chart comparing:
 
 import argparse
 import html
+import json
+import pathlib
 import sys
-from typing import Optional
+from typing import Any, Dict, Optional, Tuple
 
 
 def fmt_pct(target: float, current: float) -> str:
@@ -185,6 +187,117 @@ def build_svg(
     ).format(html.escape(chart_title), note_html, svg_code)
 
 
+def compute_scenarios_from_json(raw_input: str) -> Tuple[Dict[str, Any], str]:
+    """Deterministically compute 4-scenario SOTP valuation to eliminate LLM mental-math errors.
+
+    Expected JSON structure (either inline JSON string or path to a .json file):
+    {
+      "current": 358.6,
+      "shares": 90.05,            # total shares in 100M (亿股)
+      "fx_rate": 0.8506,          # 1 trade_currency = fx_rate report_currency (default 1.0)
+      "report_currency": "RMB",
+      "currency": "HKD",
+      "consensus": 568.9,         # optional
+      "street_low": 359.9,        # optional
+      "street_high": 739.3,       # optional
+      "scenarios": {
+        "bear":         {"profit": 2250, "pe": 8.5,  "investments": 5000, "net_cash": -200},
+        "conservative": {"profit": 2600, "pe": 11.0, "investments": 6200, "net_cash": -120},
+        "base":         {"profit": 2800, "pe": 12.5, "investments": 6800, "net_cash": -20},
+        "bull":         {"profit": 3050, "pe": 15.5, "investments": 7500, "net_cash": 80}
+      }
+    }
+    Each scenario may supply either ("profit" + "pe") or "core_value" directly (all in 亿元 / 100M).
+    """
+    p = pathlib.Path(raw_input)
+    if p.exists() and p.is_file():
+        spec = json.loads(p.read_text(encoding="utf-8"))
+    else:
+        spec = json.loads(raw_input)
+
+    current = float(spec["current"])
+    shares = float(spec["shares"])
+    if shares <= 0:
+        raise ValueError("shares must be > 0")
+    fx_rate = float(spec.get("fx_rate", 1.0))
+    if fx_rate <= 0:
+        raise ValueError("fx_rate must be > 0")
+
+    rep_ccy = str(spec.get("report_currency") or spec.get("currency") or "CNY")
+    trd_ccy = str(spec.get("currency") or rep_ccy)
+    scenarios_in = spec.get("scenarios") or {}
+
+    order = [
+        ("bear", "悲观底线"),
+        ("conservative", "保守情景"),
+        ("base", "中性情景"),
+        ("bull", "乐观情景"),
+    ]
+    computed: Dict[str, Dict[str, float]] = {}
+    table_lines = [
+        "| 情景 | 核心业务估值({rc}亿) | 投资/其他({rc}亿) | 净现金/负债({rc}亿) | 股权价值({rc}亿) | 合理股价({tc}) | 相对现价 |".format(
+            rc=rep_ccy, tc=trd_ccy
+        ),
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for key, zh_label in order:
+        if key not in scenarios_in:
+            raise ValueError("Missing scenario in --calc-json: " + key)
+        sc = scenarios_in[key]
+        if "core_value" in sc and sc["core_value"] is not None:
+            core_val = float(sc["core_value"])
+        else:
+            core_val = float(sc["profit"]) * float(sc["pe"])
+        inv_val = float(sc.get("investments", 0.0))
+        net_cash = float(sc.get("net_cash", 0.0))
+        equity_rep = core_val + inv_val + net_cash
+        equity_trd = equity_rep / fx_rate
+        per_share = equity_trd / shares
+        upside = (per_share - current) / current * 100.0 if current > 0 else 0.0
+        computed[key] = {
+            "core_value": round(core_val, 2),
+            "investments": round(inv_val, 2),
+            "net_cash": round(net_cash, 2),
+            "equity_report": round(equity_rep, 2),
+            "equity_trade": round(equity_trd, 2),
+            "price": round(per_share, 2),
+            "upside_pct": round(upside, 2),
+        }
+        table_lines.append(
+            "| {} | {:.1f} | {:.1f} | {:+.1f} | {:.1f} | **{}** | {} |".format(
+                zh_label,
+                core_val,
+                inv_val,
+                net_cash,
+                equity_rep,
+                fmt_price(per_share),
+                fmt_pct(per_share, current),
+            )
+        )
+
+    table_lines.append(
+        "\n> 验算口径：总股本 {:.2f} 亿股 ｜ 汇率 1 {} = {:.4f} {} ｜ 公式：`股权价值({}) = 核心业务 + 投资/其他 + 净现金(负为净负债)`，`每股({}) = 股权价值 ÷ 股本 ÷ 汇率`。".format(
+            shares, trd_ccy, fx_rate, rep_ccy, rep_ccy, trd_ccy
+        )
+    )
+    summary = {
+        "current": current,
+        "currency": trd_ccy,
+        "report_currency": rep_ccy,
+        "shares": shares,
+        "fx_rate": fx_rate,
+        "bear": computed["bear"]["price"],
+        "conservative": computed["conservative"]["price"],
+        "base": computed["base"]["price"],
+        "bull": computed["bull"]["price"],
+        "consensus": spec.get("consensus"),
+        "street_low": spec.get("street_low"),
+        "street_high": spec.get("street_high"),
+        "scenarios": computed,
+    }
+    return summary, "\n".join(table_lines)
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         try:
@@ -193,13 +306,16 @@ def main() -> int:
             pass
 
     parser = argparse.ArgumentParser(
-        description="Render a print-friendly SVG horizontal bar chart for SOTP valuation & street consensus."
+        description="Render a print-friendly SVG horizontal bar chart (and optional verified SOTP table) for valuation & street consensus."
     )
-    parser.add_argument("--current", type=float, required=True, help="Current share price")
-    parser.add_argument("--bear", type=float, required=True, help="Bear / floor scenario target price")
-    parser.add_argument("--conservative", type=float, required=True, help="Conservative scenario target price")
-    parser.add_argument("--base", type=float, required=True, help="Base / neutral scenario target price")
-    parser.add_argument("--bull", type=float, required=True, help="Bull / optimistic scenario target price")
+    parser.add_argument("--calc-json", default=None, help="Inline JSON or path to JSON file to deterministically compute 4-scenario SOTP prices")
+    parser.add_argument("--emit-table", action="store_true", help="When used with --calc-json, print verified Markdown table before SVG")
+    parser.add_argument("--json-out", action="store_true", help="When used with --calc-json, output computed JSON including svg field")
+    parser.add_argument("--current", type=float, default=None, help="Current share price")
+    parser.add_argument("--bear", type=float, default=None, help="Bear / floor scenario target price")
+    parser.add_argument("--conservative", type=float, default=None, help="Conservative scenario target price")
+    parser.add_argument("--base", type=float, default=None, help="Base / neutral scenario target price")
+    parser.add_argument("--bull", type=float, default=None, help="Bull / optimistic scenario target price")
     parser.add_argument("--consensus", type=float, default=None, help="Optional sell-side/investment bank consensus target price")
     parser.add_argument("--street-low", type=float, default=None, help="Optional lowest investment bank target price")
     parser.add_argument("--street-high", type=float, default=None, help="Optional highest investment bank target price")
@@ -209,20 +325,59 @@ def main() -> int:
     parser.add_argument("--wrap-card", action="store_true", help="Wrap SVG inside <div class='chart-card'>")
     args = parser.parse_args()
 
-    print(build_svg(
-        current=args.current,
-        bear=args.bear,
-        conservative=args.conservative,
-        base=args.base,
-        bull=args.bull,
-        currency=args.currency,
-        consensus=args.consensus,
-        street_low=args.street_low,
-        street_high=args.street_high,
+    table_md = ""
+    calc_summary: Optional[Dict[str, Any]] = None
+    if args.calc_json:
+        calc_summary, table_md = compute_scenarios_from_json(args.calc_json)
+        current = calc_summary["current"]
+        bear = calc_summary["bear"]
+        conservative = calc_summary["conservative"]
+        base = calc_summary["base"]
+        bull = calc_summary["bull"]
+        currency = calc_summary["currency"]
+        consensus = args.consensus if args.consensus is not None else calc_summary.get("consensus")
+        street_low = args.street_low if args.street_low is not None else calc_summary.get("street_low")
+        street_high = args.street_high if args.street_high is not None else calc_summary.get("street_high")
+    else:
+        missing = [k for k in ("current", "bear", "conservative", "base", "bull") if getattr(args, k) is None]
+        if missing:
+            parser.error("Missing required arguments (unless --calc-json is provided): " + ", ".join("--" + m for m in missing))
+        current = args.current
+        bear = args.bear
+        conservative = args.conservative
+        base = args.base
+        bull = args.bull
+        currency = args.currency
+        consensus = args.consensus
+        street_low = args.street_low
+        street_high = args.street_high
+
+    svg_out = build_svg(
+        current=current,
+        bear=bear,
+        conservative=conservative,
+        base=base,
+        bull=bull,
+        currency=currency,
+        consensus=consensus,
+        street_low=street_low,
+        street_high=street_high,
         title=args.title,
         note=args.note,
         wrap_card=args.wrap_card,
-    ))
+    )
+
+    if args.json_out and calc_summary is not None:
+        payload = dict(calc_summary)
+        payload["table_md"] = table_md
+        payload["svg"] = svg_out
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.emit_table and table_md:
+        print(table_md)
+        print()
+    print(svg_out)
     return 0
 
 

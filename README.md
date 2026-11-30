@@ -79,5 +79,6 @@ A filings-first equity research workflow for HK / US / A-share listed companies,
 
 ## 版本
 
+- 1.1.1 — 修复港股高频回购公司（如腾讯 00700）在 HKEXnews 漏拉年报 Bug（合并 `t1code=40000` 财报分类查询）；`render_sotp_svg.py` 新增 `--calc-json` 确定性四档算账模式彻底杜绝模型心算与少零误差；新增落盘前 4 项数值与逻辑一致性自检门禁。
 - 1.1.0 — 补齐 5 个零依赖内置脚本（技术面/一手公告/股吧舆情/SOTP SVG/PDF 导出）、升级六类行业清单（含估值主锚、先行指标、暴雷红旗与题材妖股排雷）、新增国内外投行目标价对照与双版本离线 HTML 模板。
 - 1.0.0 — 首个发布版：路径参数化、依赖缺失降级、参考文档改为包内相对引用。

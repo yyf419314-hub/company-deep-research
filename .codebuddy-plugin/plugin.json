@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "company-deep-research",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "对港股、美股与 A 股上市公司执行系统化深度投研：一手公告优先、强制红队审查、四档分部估值与双视角交易纪律，输出 HTML 与 PDF 双版本报告。",
   "author": {
     "name": "Ye Yifan"

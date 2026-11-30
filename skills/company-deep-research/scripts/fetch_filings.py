@@ -237,31 +237,47 @@ def fetch_hkex(code: str, scope: str, limit: int) -> Dict[str, Any]:
     end_dt = datetime.date.today()
     start_dt = end_dt - datetime.timedelta(days=540)
 
-    params = {
-        "sortDir": "0",
-        "sortByOptions": "DateTime",
-        "category": "0",
-        "market": "SEHK",
-        "stockId": stock_id,
-        "documentType": "-1",
-        "fromDate": start_dt.strftime("%Y%m%d"),
-        "toDate": end_dt.strftime("%Y%m%d"),
-        "title": "",
-        "searchType": "0",
-        "t1code": "-2",
-        "t2Gcode": "-2",
-        "t2code": "-2",
-        "rowRange": "80",
-        "lang": "Z",
-    }
     headers = {
         "User-Agent": WEB_UA,
         "Referer": "https://www1.hkexnews.hk/search/titlesearch.xhtml?lang=zh",
     }
-    url = "https://www1.hkexnews.hk/search/titleSearchServlet.do?" + urllib.parse.urlencode(params)
-    data = http_json(url, headers=headers)
-    res_str = data.get("result")
-    rows = json.loads(res_str) if isinstance(res_str, str) and res_str else (res_str or [])
+
+    def _query_hkex(t1code: str, row_range: str) -> List[Dict[str, Any]]:
+        params = {
+            "sortDir": "0",
+            "sortByOptions": "DateTime",
+            "category": "0",
+            "market": "SEHK",
+            "stockId": stock_id,
+            "documentType": "-1",
+            "fromDate": start_dt.strftime("%Y%m%d"),
+            "toDate": end_dt.strftime("%Y%m%d"),
+            "title": "",
+            "searchType": "0",
+            "t1code": t1code,
+            "t2Gcode": "-2",
+            "t2code": "-2",
+            "rowRange": row_range,
+            "lang": "Z",
+        }
+        url = "https://www1.hkexnews.hk/search/titleSearchServlet.do?" + urllib.parse.urlencode(params)
+        data = http_json(url, headers=headers)
+        res_str = data.get("result")
+        return json.loads(res_str) if isinstance(res_str, str) and res_str else (res_str or [])
+
+    if scope == "periodic":
+        # Merge dedicated Financial Statements (t1code=40000) + recent announcements (t1code=-2)
+        # so high-frequency buyback issuers (e.g. 00700) never crowd out Annual/Interim Reports.
+        seen_links = set()
+        rows: List[Dict[str, Any]] = []
+        for batch in (_query_hkex("40000", "30"), _query_hkex("-2", "120")):
+            for r in batch:
+                lk = str(r.get("FILE_LINK") or "")
+                if lk and lk not in seen_links:
+                    seen_links.add(lk)
+                    rows.append(r)
+    else:
+        rows = _query_hkex("-2", "80")
 
     periodic_keywords = (
         "年報", "中期報告", "季度報告", "全年業績", "中期業績", "季度業績",
@@ -294,8 +310,9 @@ def fetch_hkex(code: str, scope: str, limit: int) -> Dict[str, Any]:
             "url": full_url,
             "ext": ext,
         })
-        if len(filings) >= limit:
-            break
+
+    filings.sort(key=lambda x: x["date"], reverse=True)
+    filings = filings[:limit]
 
     return {
         "source": "HKEXnews (港交所披露易)",
