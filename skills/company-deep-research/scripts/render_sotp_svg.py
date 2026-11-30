@@ -211,7 +211,7 @@ def compute_scenarios_from_json(raw_input: str) -> Tuple[Dict[str, Any], str]:
     """
     p = pathlib.Path(raw_input)
     if p.exists() and p.is_file():
-        spec = json.loads(p.read_text(encoding="utf-8"))
+        spec = json.loads(p.read_text(encoding="utf-8-sig"))
     else:
         spec = json.loads(raw_input)
 
