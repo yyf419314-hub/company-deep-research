@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{COMPANY_NAME}}（{{TICKER}}）深度研究报告 · 专业研究版</title>
+<!--
+  排版硬规范（生成报告时必须遵守）：
+  1. 严禁在正文区块内重复插入 <style> 标签覆盖本模板样式。
+  2. 表格重点行必须使用 class="hl-row"（中性档/标的自身）、class="warn-row"（悲观档/红旗）、class="ok-row"（健康/优势）。
+  3. 证据归类与红旗评级必须使用彩色胶囊：<span class="pill-fact">事实</span>、<span class="pill-warn">谣言/红旗</span>、<span class="pill-mid">部分事实/观察</span>、<span class="pill-ok">健康/证伪利空</span>。
+  4. 阶段 5 必须通过 scripts/render_sotp_svg.py 生成 SVG 并填入 {{SOTP_CHART_SVG}}，不得省略估值图。
+-->
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --paper: #ffffff;
+    --ink: #111827;
+    --ink-soft: #374151;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --line-strong: #cbd5e1;
+    --navy: #0f2942;
+    --blue: #1d4ed8;
+    --blue-bg: #eff6ff;
+    --red: #b91c1c;
+    --red-bg: #fef2f2;
+    --green: #047857;
+    --green-bg: #ecfdf5;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --slate-bg: #f8fafc;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 13mm 13mm 14mm 13mm;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 20px 14px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
+    font-size: 13.4px;
+    line-height: 1.64;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report {
+    max-width: 840px;
+    margin: 0 auto;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px 32px;
+    box-shadow: 0 2px 10px rgba(15, 41, 66, 0.06);
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Header Banner */
+  .doc-header {
+    border-bottom: 2.5px solid var(--navy);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .doc-kicker {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .tag-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag-navy { background: var(--navy); color: #ffffff; }
+  .tag-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid #bfdbfe; }
+  .tag-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid #fde68a; }
+  .tag-red { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; }
+
+  h1 {
+    margin: 2px 0 6px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 0 0 6px;
+    font-size: 13.2px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .meta-line {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* Executive Conclusion Box */
+  .exec-box {
+    background: var(--slate-bg);
+    border: 1px solid var(--line-strong);
+    border-left: 4px solid var(--navy);
+    border-radius: 6px;
+    padding: 13px 16px;
+    margin-bottom: 18px;
+    break-inside: avoid;
+  }
+  .exec-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 0 0 6px;
+  }
+  .exec-box p {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .exec-box p:last-child { margin-bottom: 0; }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+    break-inside: avoid;
+  }
+  .kpi {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #ffffff;
+  }
+  .kpi-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .kpi-val {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.25;
+  }
+  .kpi-sub {
+    font-size: 10.8px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* Section Headings */
+  h2 {
+    margin: 22px 0 10px;
+    padding-bottom: 5px;
+    border-bottom: 1.5px solid var(--line);
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--navy);
+    break-after: avoid;
+  }
+  h3 {
+    margin: 13px 0 6px;
+    font-size: 13.4px;
+    font-weight: 700;
+    color: var(--ink);
+    break-after: avoid;
+  }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 4px 0 10px; padding-left: 20px; }
+  li { margin-bottom: 4.5px; }
+
+  /* Tables & Semantic Highlights */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 14px;
+    font-size: 12.2px;
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 6.5px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    color: var(--navy);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  td.r, th.r { text-align: right; }
+  td.c, th.c { text-align: center; }
+  tr.hl-row td { background: #eff6ff; font-weight: 600; }
+  tr.warn-row td { background: #fef2f2; }
+  tr.ok-row td { background: #ecfdf5; }
+
+  .up { color: var(--red); font-weight: 600; }
+  .down { color: var(--green); font-weight: 600; }
+
+  .pill-fact { background: var(--blue-bg); color: var(--blue); padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill-warn { background: var(--red-bg); color: var(--red); padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill-ok   { background: var(--green-bg); color: var(--green); padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pill-mid  { background: var(--amber-bg); color: var(--amber); padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+  /* Chart Boxes */
+  .chart-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 10px 0 14px;
+    background: #ffffff;
+    break-inside: avoid;
+  }
+  .chart-title {
+    font-size: 12.6px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 0 0 3px;
+  }
+  .chart-note {
+    font-size: 11.2px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Two-column Cards */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 8px 0 14px;
+    break-inside: avoid;
+  }
+  .sub-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 13px;
+    background: var(--slate-bg);
+  }
+  .sub-card.red {
+    background: #fffafa;
+    border-color: #fecaca;
+  }
+  .sub-card.blue {
+    background: #f8fbff;
+    border-color: #bfdbfe;
+  }
+  .sub-card h3 {
+    margin-top: 0;
+    font-size: 13px;
+    color: var(--navy);
+  }
+  .sub-card.red h3 { color: var(--red); }
+
+  /* Kill Switch & Callout Boxes */
+  .ks-box {
+    border: 1px solid #fca5a5;
+    background: #fef2f2;
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin: 10px 0 14px;
+    break-inside: avoid;
+  }
+  .ks-box h3 {
+    margin: 0 0 6px;
+    color: var(--red);
+    font-size: 13px;
+  }
+  .note-box {
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    border-radius: 8px;
+    padding: 11px 14px;
+    margin: 10px 0 14px;
+    break-inside: avoid;
+  }
+  .note-box h3 {
+    margin: 0 0 5px;
+    color: var(--amber);
+    font-size: 13px;
+  }
+
+  /* Footer & Disclaimer */
+  .disclaimer {
+    margin-top: 22px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 11.2px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    break-inside: avoid;
+  }
+
+  @media print {
+    body { background: #ffffff; padding: 0; font-size: 12.2px; }
+    .report { max-width: none; border: none; border-radius: 0; padding: 0; box-shadow: none; }
+    .page-break { break-before: page; }
+  }
+</style>
+</head>
+<body>
+<article class="report">
+  <header class="doc-header">
+    <div class="doc-kicker">
+      <div class="tag-row">
+        <span class="tag tag-navy">专业研究版</span>
+        <span class="tag tag-blue">Primary Filings First</span>
+        <span class="tag tag-amber">红队审查 + SOTP 四档估值</span>
+        <span class="tag tag-blue">{{SECTOR}}</span>
+      </div>
+      <span class="num">数据基准日：{{REPORT_DATE}}（{{MARKET}}）</span>
+    </div>
+    <h1>{{COMPANY_NAME}}（{{TICKER}}）深度研究报告</h1>
+    <p class="subtitle">{{CORE_THESIS_SUBTITLE}}</p>
+    <div class="meta-line">
+      口径说明：交易币种 {{TRADE_CURRENCY}} ｜ 财报币种 {{REPORT_CURRENCY}} ｜ 换算汇率 {{FX_RATE}}（{{FX_DATE}}）
+    </div>
+  </header>
+
+  <section class="exec-box">
+    <div class="exec-title">核心研究结论</div>
+    {{EXECUTIVE_SUMMARY}}
+  </section>
+
+  <section class="kpi-grid" aria-label="关键财务与估值指标">
+    <div class="kpi">
+      <div class="kpi-lbl">最新股价 / 涨跌幅</div>
+      <div class="kpi-val num">{{PRICE}} {{TRADE_CURRENCY}}</div>
+      <div class="kpi-sub num">涨跌 {{CHANGE_PCT}}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">总市值</div>
+      <div class="kpi-val num">{{MARKET_CAP}}</div>
+      <div class="kpi-sub num">PE(TTM) {{PE_TTM}} ｜ PB {{PB}}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">近 120 日回撤</div>
+      <div class="kpi-val num">{{DRAWDOWN_120D}}</div>
+      <div class="kpi-sub num">高点 {{HIGH_120D}}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">当前市场定价档位</div>
+      <div class="kpi-val">{{CURRENT_SCENARIO}}</div>
+      <div class="kpi-sub num">中性估值 {{NEUTRAL_TARGET}}</div>
+    </div>
+  </section>
+
+  <h2>一、一手信源建档与量化技术面体检</h2>
+  {{STAGE1_CONTENT}}
+
+  <h2>二、商业底盘与竞品时间账</h2>
+  {{STAGE2_CONTENT}}
+
+  <h2>三、Devil's Advocate 强制红队审查（反方做空视角）</h2>
+  <div class="two-col">
+    <div class="sub-card red">
+      <h3>1. 财务与盈利质量红旗</h3>
+      {{REDTEAM_FINANCIAL}}
+    </div>
+    <div class="sub-card">
+      <h3>2. 治理、股东与外部边界核查</h3>
+      {{REDTEAM_GOVERNANCE}}
+    </div>
+  </div>
+  <div class="ks-box">
+    <h3>三条可量化证伪条件（Kill Switch — 任一命中即宣告看多逻辑失效）</h3>
+    {{KILL_SWITCHES}}
+  </div>
+
+  <h2>四、舆论分层与谣言核查（股吧样本 / 互动平台 / 雪球・集思录・B 站）</h2>
+  {{STAGE4_CONTENT}}
+
+  <h2>五、透明四档情景估值与投行目标价对照</h2>
+  <div class="chart-card">
+    <div class="chart-title">{{SOTP_CHART_TITLE}}</div>
+    <div class="chart-note">{{SOTP_CHART_NOTE}}</div>
+    {{SOTP_CHART_SVG}}
+  </div>
+  {{STAGE5_TABLE_AND_QA}}
+  <h3>国内外投行与卖方券商股价预测全景对比</h3>
+  {{STREET_CONSENSUS_SECTION}}
+
+  <h2>六、双视角交易计划与纪律</h2>
+  <div class="two-col">
+    <div class="sub-card blue">
+      <h3>左侧赔率视角（安全边际与事件博弈）</h3>
+      {{LEFT_SIDE_PLAN}}
+    </div>
+    <div class="sub-card">
+      <h3>右侧趋势视角（均线确认与防追高）</h3>
+      {{RIGHT_SIDE_PLAN}}
+    </div>
+  </div>
+
+  <h2>七、未来关键催化剂日历</h2>
+  {{STAGE7_CALENDAR}}
+
+  <h2>八、数据完整性与信源说明</h2>
+  {{DATA_COMPLETENESS}}
+
+  <footer class="disclaimer">
+    <span>信源：{{PRIMARY_SOURCES_LINE}}</span>
+    <span>免责声明：本报告仅供研究参考，<strong>不构成任何投资建议</strong>。</span>
+  </footer>
+</article>
+</body>
+</html>

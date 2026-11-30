@@ -1,0 +1,44 @@
+# 上市公司深度投研 / Company Deep Research
+
+把单家上市公司的投研过程标准化为 **7 个阶段 + 4 道反情绪硬闸门**：先看原始公告，再做强制红队审查，最后给出四档分部估值与双视角交易纪律，产出 HTML 与 A4 PDF 双版本报告。
+
+A filings-first equity research workflow for HK / US / A-share listed companies, with mandatory red-team review and four-scenario SOTP valuation.
+
+## 组件
+
+| 类型 | 名称 | 说明 |
+| :--- | :--- | :--- |
+| 技能 | `company-deep-research` | 主流程规范（7 阶段 + 4 道反情绪硬闸门 + 三档执行粒度） |
+| 内置脚本 | `scripts/fetch_technicals.py` | 零依赖 A/港/美股量化体检脚本（东方财富主源 + 腾讯备援，支持 JSON/Markdown） |
+| 内置脚本 | `scripts/fetch_filings.py` | 零依赖官方一手财报抓取与下载脚本（自动路由巨潮资讯 / 港交所披露易 / SEC EDGAR） |
+| 内置脚本 | `scripts/fetch_sentiment.py` | 零依赖散户舆情抽样脚本（直抓东方财富股吧 50+ 样本热帖，并生成雪球/互动易/集思录/B站/Reddit 检索式） |
+| 内置脚本 | `scripts/render_sotp_svg.py` | 零依赖 SOTP 四档估值标尺 SVG 图表生成脚本（精准比例 + 现价虚线标尺） |
+| 内置脚本 | `scripts/export_pdf.py` | 跨平台零依赖 HTML → A4 PDF 导出脚本（自动探测 Edge/Chrome，规避云盘挂载坑） |
+| 报告模板 | `assets/template_pro.html` / `template_elder.html` | 纯离线专业研究版（深海蓝标杆视觉 + 语义高亮）与通俗大字版 HTML/A4 模板 |
+| 参考清单 | `references/sector_checklists.md` / `valuation_and_redteam.md` | 六类行业核查清单、红队质询模板与四档 SOTP 估值表 |
+| 连接器 | 无 | 不需要 MCP 服务，无需授权 |
+
+## 首次使用
+
+技能正文不写死任何本机路径，归档目录与 PDF 临时目录都以变量引用，取值放在技能目录下的 `config.local.md`（本机私有，不随包分发；可直接复制 `config.local.example.md` 改名后填写）。
+
+首次运行时若该文件不存在，助手会按 `SKILL.md` 第零节的表格逐项向你确认后创建。任一变量缺失不会导致流程中断，对应子步骤会被跳过并在报告末尾「数据完整性」节标注。
+
+## 七阶段
+
+1. 一手信源建档 + 量化技术面体检（MA / MACD / RSI / 量价结构）
+2. 商业底盘与竞品时间账（含六类行业专属清单与题材妖股排雷红线）
+3. 强制反方审查（红队清单 + 3 个 Kill Switch）
+4. 舆论分层与谣言核查（东方财富股吧脚本抓情绪温度 + 互动易/雪球/集思录/B 站与美股 Reddit 提专业分歧）
+5. 透明分部估值 SOTP 与投行目标价对照（四档测算 + 国内外投行共识对比 + 5 行 SVG 标尺图）
+6. 双视角交易计划（左侧赔率 vs 右侧趋势）
+7. 催化剂日历与双格式落盘（HTML + A4 PDF）
+
+## 免责声明
+
+本技能产出的全部内容为研究框架与信息整理，**仅供参考，不构成投资建议**。任何投资决策及其后果由使用者自行承担。
+
+## 版本
+
+- 1.1.0 — 补齐 5 个零依赖内置脚本（技术面/一手公告/股吧舆情/SOTP SVG/PDF 导出）、升级六类行业清单（含估值主锚、先行指标、暴雷红旗与题材妖股排雷）、新增国内外投行目标价对照与双版本离线 HTML 模板。
+- 1.0.0 — 首个发布版：路径参数化、依赖缺失降级、参考文档改为包内相对引用。

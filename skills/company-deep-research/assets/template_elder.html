@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{COMPANY_NAME}}（{{TICKER}}）通俗研究简报</title>
+  <style>
+    :root {
+      --primary: #1E4FD8;
+      --primary-bg: #EEF4FF;
+      --ink: #111827;
+      --muted: #4B5563;
+      --border: #D1D5DB;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --ok: #166534;
+      --ok-bg: #F0FDF4;
+      --warn: #92400E;
+      --warn-bg: #FFFBEB;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 16mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      background: #FFFFFF;
+      font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      font-size: 16.5px;
+      line-height: 1.85;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 22px 24px 40px;
+    }
+
+    @media print {
+      .page { max-width: none; padding: 0; }
+    }
+
+    header {
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.35;
+      color: #0F172A;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    h2 {
+      margin: 26px 0 12px;
+      padding: 6px 12px;
+      background: #F3F4F6;
+      border-left: 5px solid var(--primary);
+      font-size: 19px;
+      color: #0F172A;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p { margin: 8px 0 12px; }
+    ul, ol { margin: 8px 0 14px; padding-left: 24px; }
+    li { margin-bottom: 8px; }
+
+    .box {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0 18px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .box.summary {
+      background: var(--primary-bg);
+      border-color: #BFDBFE;
+    }
+
+    .box.risk {
+      background: var(--danger-bg);
+      border-color: #FECACA;
+    }
+
+    .box.calm {
+      background: var(--ok-bg);
+      border-color: #BBF7D0;
+    }
+
+    .box.rumor {
+      background: var(--warn-bg);
+      border-color: #FDE68A;
+    }
+
+    .box-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .box.summary .box-title { color: var(--primary); }
+    .box.risk .box-title { color: var(--danger); }
+    .box.calm .box-title { color: var(--ok); }
+    .box.rumor .box-title { color: var(--warn); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px;
+      font-size: 15.5px;
+    }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #F3F4F6;
+      font-weight: 700;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 12px;
+      border-top: 1.5px solid var(--border);
+      font-size: 14px;
+      color: var(--muted);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>{{COMPANY_NAME}}（{{TICKER}}）大白话研究简报</h1>
+      <div class="subtitle">
+        整理日期：{{REPORT_DATE}} ｜ 当前股价：{{PRICE}} {{TRADE_CURRENCY}} ｜ 总市值：{{MARKET_CAP}}
+      </div>
+    </header>
+
+    <div class="box summary">
+      <div class="box-title">先看四句核心结论</div>
+      <ol>
+        <li><strong>这家公司是干什么的：</strong>{{PLAIN_SUMMARY_1}}</li>
+        <li><strong>现在贵不贵：</strong>{{PLAIN_SUMMARY_2}}</li>
+        <li><strong>最大的风险在哪：</strong>{{PLAIN_SUMMARY_3}}</li>
+        <li><strong>接下来该怎么看：</strong>{{PLAIN_SUMMARY_4}}</li>
+      </ol>
+    </div>
+
+    <h2>一、公司基本情况（钱怎么赚、账上有没有钱）</h2>
+    {{PLAIN_BUSINESS}}
+
+    <h2>二、网上最近传的消息，哪些是真的、哪些是谣言</h2>
+    <div class="box rumor">
+      <div class="box-title">传闻核实提醒</div>
+      {{PLAIN_RUMOR_CHECK}}
+    </div>
+
+    <h2>三、最坏情况与合理价值区间</h2>
+    {{PLAIN_VALUATION}}
+
+    <h2>四、必须盯紧的三条底线风险</h2>
+    <div class="box risk">
+      <div class="box-title">一旦出现以下情况，就要重新评估</div>
+      {{PLAIN_KILL_SWITCHES}}
+    </div>
+
+    <h2>五、近期重要日子与心态提醒</h2>
+    {{PLAIN_CALENDAR}}
+    <div class="box calm">
+      <div class="box-title">阅读与心态提醒</div>
+      {{PLAIN_MINDSET}}
+    </div>
+
+    <footer>
+      <strong>提示：</strong>本资料仅用于帮助了解公司基本情况，<strong>不构成买卖建议</strong>。不轻信短视频和群聊小道消息，控制好仓位，不用急用钱投资。
+    </footer>
+  </div>
+</body>
+</html>
