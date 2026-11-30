@@ -4,6 +4,16 @@
 
 A filings-first equity research workflow for HK / US / A-share listed companies, with mandatory red-team review and four-scenario SOTP valuation.
 
+## 快速下载与安装
+
+* **一键直接下载（最新版 ZIP）**：[下载 company-deep-research-main.zip](https://github.com/yyf419314-hub/company-deep-research/archive/refs/heads/main.zip)
+* **稳定版下载（v1.1.0 ZIP）**：[下载 company-deep-research-v1.1.0.zip](https://github.com/yyf419314-hub/company-deep-research/archive/refs/tags/v1.1.0.zip)
+* **Git 克隆**：
+  ```bash
+  git clone https://github.com/yyf419314-hub/company-deep-research.git
+  ```
+* **安装说明**：下载解压后，将整个目录放入 WorkBuddy 插件目录，或将 `skills/company-deep-research/` 文件夹复制到你的 Agent 技能目录（兼容 WorkBuddy / Antigravity / Claude Code / Cursor 等支持 `SKILL.md` 的工具）；内置 5 个脚本均为纯 Python 标准库（Python 3.7+），无需 `pip install` 任何第三方依赖。
+
 ## 组件
 
 | 类型 | 名称 | 说明 |
