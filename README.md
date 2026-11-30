@@ -14,6 +14,19 @@ A filings-first equity research workflow for HK / US / A-share listed companies,
   ```
 * **安装说明**：下载解压后，将整个目录放入 WorkBuddy 插件目录，或将 `skills/company-deep-research/` 文件夹复制到你的 Agent 技能目录（兼容 WorkBuddy / Antigravity / Claude Code / Cursor 等支持 `SKILL.md` 的工具）；内置 5 个脚本均为纯 Python 标准库（Python 3.7+），无需 `pip install` 任何第三方依赖。
 
+## 效果预览（腾讯控股 00700.HK 实测产出）
+
+以下为使用本技能 `v1.1.0` 全套内置脚本实跑腾讯控股（`00700.HK`）自动生成的离线 HTML/A4 专业版首页与 SOTP 四档估值标尺图：
+
+![腾讯控股 SOTP 估值标尺图](docs/images/preview_tencent_sotp.png)
+
+<details>
+<summary>展开查看专业研究版报告首页预览</summary>
+
+![腾讯控股深度研究报告首页](docs/images/preview_tencent_cover.png)
+
+</details>
+
 ## 组件
 
 | 类型 | 名称 | 说明 |
