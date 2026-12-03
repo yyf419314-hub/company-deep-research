@@ -1,5 +1,5 @@
 ---
-name: company-deep-research
+name: company-deep-research-yyf
 display_name: 上市公司深度投研
 display_name_en: Company Deep Research
 description: 对港股、美股或 A 股单家上市公司执行系统化深度投研（一手财报原文、量化技术面体检、强制红队审查、多社区舆情打假、SOTP 与投行目标价对比、双视角交易纪律，输出 HTML + A4 PDF）。用于个股深度研究、股票体检、拆财报/排雷、测估值区间或整理通俗大字版研报；不用于场外基金定投、纯大盘宏观或期货商品分析。
