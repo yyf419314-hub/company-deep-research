@@ -7,12 +7,12 @@ A filings-first equity research workflow for HK / US / A-share listed companies,
 ## 快速下载与安装
 
 * **一键直接下载（最新版 ZIP）**：[下载 company-deep-research-main.zip](https://github.com/yyf419314-hub/company-deep-research/archive/refs/heads/main.zip)
-* **稳定版下载（v1.1.0 ZIP）**：[下载 company-deep-research-v1.1.0.zip](https://github.com/yyf419314-hub/company-deep-research/archive/refs/tags/v1.1.0.zip)
+* **稳定版下载（v1.2.0 ZIP）**：[下载 company-deep-research-v1.2.0.zip](https://github.com/yyf419314-hub/company-deep-research/archive/refs/tags/v1.2.0.zip)
 * **Git 克隆**：
   ```bash
   git clone https://github.com/yyf419314-hub/company-deep-research.git
   ```
-* **安装说明**：下载解压后，将整个目录放入 WorkBuddy 插件目录，或将 `skills/company-deep-research/` 文件夹复制到你的 Agent 技能目录（兼容 WorkBuddy / Antigravity / Claude Code / Cursor 等支持 `SKILL.md` 的工具）；内置 5 个脚本均为纯 Python 标准库（Python 3.7+），无需 `pip install` 任何第三方依赖。
+* **安装说明**：下载解压后，将整个目录放入 WorkBuddy 插件目录，或将 `skills/company-deep-research/` 文件夹复制到你的 Agent 技能目录（兼容 WorkBuddy / Antigravity / Claude Code / Cursor 等支持 `SKILL.md` 的工具）；内置 6 个脚本均为纯 Python 标准库（Python 3.7+），无需 `pip install` 任何第三方依赖。
 
 ## 效果预览（腾讯控股 00700.HK 实测产出）
 
@@ -36,10 +36,11 @@ A filings-first equity research workflow for HK / US / A-share listed companies,
 | 内置脚本 | `scripts/fetch_filings.py` | 零依赖官方一手财报抓取与下载脚本（自动路由巨潮资讯 / 港交所披露易 / SEC EDGAR） |
 | 内置脚本 | `scripts/fetch_sentiment.py` | 零依赖散户舆情抽样脚本（直抓东方财富股吧 50+ 样本热帖，并生成雪球/互动易/集思录/B站/Reddit 检索式） |
 | 内置脚本 | `scripts/render_sotp_svg.py` | 零依赖 SOTP 四档估值标尺 SVG 图表生成脚本（精准比例 + 现价虚线标尺） |
+| 内置脚本 | `scripts/fetch_neodata.py` | 零依赖 NeoData 可选加速脚本（WorkBuddy 环境下直取结构化财报/红队筹码/卖方一致预期，无凭证自动降级） |
 | 内置脚本 | `scripts/export_pdf.py` | 跨平台零依赖 HTML → A4 PDF 导出脚本（自动探测 Edge/Chrome，规避云盘挂载坑） |
 | 报告模板 | `assets/template_pro.html` / `template_elder.html` | 纯离线专业研究版（深海蓝标杆视觉 + 语义高亮）与通俗大字版 HTML/A4 模板 |
-| 参考清单 | `references/sector_checklists.md` / `valuation_and_redteam.md` | 六类行业核查清单、红队质询模板与四档 SOTP 估值表 |
-| 连接器 | 无 | 不需要 MCP 服务，无需授权 |
+| 参考清单 | `references/sector_checklists.md` / `valuation_and_redteam.md` | 六类行业核查清单、红队质询模板、四档 SOTP 估值表与 6 条估值自检红线 |
+| 连接器 | 可选 | 零强依赖，无需 MCP 即可完整运行；在 WorkBuddy 中可选启用 NeoData 加速 |
 
 ## 首次使用
 
@@ -79,6 +80,7 @@ A filings-first equity research workflow for HK / US / A-share listed companies,
 
 ## 版本
 
+- 1.2.0 — 新增零依赖 `scripts/fetch_neodata.py`（WorkBuddy 环境下支持 `--query` 与 `overview/redteam/street/full` 预设包加速财报/红队/卖方检索，非 WorkBuddy 环境退出码 2 自动降级）；`valuation_and_redteam.md` 新增 6 条估值自检硬红线；按 WorkBuddy 开放平台规范补齐 `SKILL.md` Frontmatter 并彻底去私有化配置模板。
 - 1.1.1 — 修复港股高频回购公司（如腾讯 00700）在 HKEXnews 漏拉年报 Bug（合并 `t1code=40000` 财报分类查询）；`render_sotp_svg.py` 新增 `--calc-json` 确定性四档算账模式彻底杜绝模型心算与少零误差；新增落盘前 4 项数值与逻辑一致性自检门禁。
 - 1.1.0 — 补齐 5 个零依赖内置脚本（技术面/一手公告/股吧舆情/SOTP SVG/PDF 导出）、升级六类行业清单（含估值主锚、先行指标、暴雷红旗与题材妖股排雷）、新增国内外投行目标价对照与双版本离线 HTML 模板。
 - 1.0.0 — 首个发布版：路径参数化、依赖缺失降级、参考文档改为包内相对引用。

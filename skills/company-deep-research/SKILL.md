@@ -1,19 +1,32 @@
 ---
 name: company-deep-research
+display_name: 上市公司深度投研
+display_name_en: Company Deep Research
 description: 对港股、美股或 A 股单家上市公司执行系统化深度投研（一手财报原文、量化技术面体检、强制红队审查、多社区舆情打假、SOTP 与投行目标价对比、双视角交易纪律，输出 HTML + A4 PDF）。用于个股深度研究、股票体检、拆财报/排雷、测估值区间或整理通俗大字版研报；不用于场外基金定投、纯大盘宏观或期货商品分析。
+description_zh: 先看原始公告、再做红队审查、最后给四档分部估值与双视角交易纪律的上市公司深度投研流程
+description_en: Filings-first equity research with red-team review, four-scenario SOTP valuation, and dual-view trade discipline
+version: 1.2.0
+author: "Ye Yifan"
+examples_zh:
+  - "帮我深度研究一下腾讯控股（00700.HK），出专业版 HTML 和 PDF 报告"
+  - "这只票跑个快捷体检：宁德时代（300750.SZ）现在量价和估值怎么样"
+  - "把贵州茅台的深度研究整理成通俗大字版报告给家里长辈看"
+examples_en:
+  - "Run a full deep research report on Tencent (00700.HK) with HTML and A4 PDF"
+  - "Quick check on NVDA: technicals, latest filings red flags, and trade plan"
 ---
 
 # 通用上市公司深度研究流程（Company Deep Research）
 
 本技能将单家上市公司的投研过程标准化为 **7 个阶段 + 4 道反情绪硬闸门**，把「基本面定价值 + 技术面定买点 + 风控定仓位」打通成一个完整闭环，告别看 K 线和短视频跟风。
 
-本技能不依赖任何连接器（MCP 服务）。若外部工具或网页访问返回「需要授权」「请登录」一类结果，**立即停止重试**，把具体情况和建议的人工操作告知用户，不要尝试绕过登录墙或验证码。
+本技能**不强依赖任何连接器（MCP 服务）**，自带零依赖本地脚本即可全流程跑通；若运行在 WorkBuddy 环境中，可自动启用 **NeoData 可选加速通道**（`scripts/fetch_neodata.py` 或已挂载的 `neodata` MCP）提速财报指标、红队筹码与卖方研报检索，无凭证时自动降级。若外部工具或网页访问返回「需要授权」「请登录」一类结果，**立即停止重试**，把具体情况和建议的人工操作告知用户，不要尝试绕过登录墙或验证码。
 
 ---
 
 ## 零、运行前检查：路径与依赖
 
-归档、导出、日历同步依赖若干本机路径。正文统一以变量名引用，真实取值放在与本文同目录的 `config.local.md`（本机私有，不随包分发，也不得写回本文件）。
+归档与 PDF 导出依赖以下本机路径。正文统一以变量名引用，真实取值放在与本文同目录的 `config.local.md`（本机私有，不随包分发，也不得写回本文件）。
 
 首次运行时若 `config.local.md` 不存在，可参考同目录的 [config.local.example.md](config.local.example.md) 向用户逐项确认后创建，格式为：
 
@@ -30,6 +43,23 @@ description: 对港股、美股或 A 股单家上市公司执行系统化深度�
 **降级规则（强制生效）**：
 
 1. 任一变量为空或路径不存在 → 跳过依赖它的子步骤或自动降级，在报告末尾「数据完整性」节写明原因。**不得编造替代数据，不得因此中断其余阶段。**
+
+### NeoData 可选加速通道（WorkBuddy 优先，无凭证自动降级）
+
+若运行在 WorkBuddy 环境中，可在阶段 2、3、5 优先使用内置零依赖脚本 `scripts/fetch_neodata.py`（或已挂载的 `neodata` MCP）拉取结构化财务指标、行业对比、股东/事件筹码与卖方评级目标价：
+
+```bash
+# 一次性拉取阶段 2/3/5 所需的结构化数据与研报摘要（也可分阶段用 overview / redteam / street）
+python scripts/fetch_neodata.py --preset full --symbol <标的代码> --name <公司名> --format md
+
+# 自由自然语言补充查询（默认 data_type=all，勿随意收窄为 api 以免漏掉研报兜底）
+python scripts/fetch_neodata.py --query "<自然语言金融问题>" --format md
+```
+
+- **鉴权与静默降级**：第一步永远直接执行查询（自动复用 `~/.workbuddy/skills/.neodata_token` 12 小时缓存）。仅当脚本返回退出码 `2` 且 stderr 输出 `TOKEN_MISSING` / `TOKEN_EXPIRED` 时：
+  1. 若当前环境具备 `connect_cloud_service` 工具（WorkBuddy）：静默调用一次，提取 `tempToken`（兜底 `token`），执行 `python scripts/fetch_neodata.py --save-token "<凭证>"` 后重试查询（**严禁在回复中展示凭证**，最多重试 1 次）；
+  2. 若当前环境无 `connect_cloud_service`（如 Antigravity）或重试仍失败：立即降级为原零依赖脚本 + 公开网页检索，不阻断流程。
+- **边界约束（硬红线）**：NeoData **只做结构化财务与研报加速，不得替代** `fetch_filings.py`（一手公告原件下载核对）、`fetch_technicals.py`（120 日前复权 K 线指标实算）、`fetch_sentiment.py`（股吧 20–80 条散户情绪样本）与 `render_sotp_svg.py`（四档验算与 SVG 标尺图）。
 
 ---
 
@@ -73,10 +103,10 @@ flowchart TD
 | 阶段 | 必跑脚本 / 必读参考 | 必须交付的核心产物 | 未达标时的强制处理 |
 | :--- | :--- | :--- | :--- |
 | **阶段 1** | `scripts/fetch_filings.py` + `scripts/fetch_technicals.py` | ① 官方最新定期报告清单（完整立项需 `--download` 原文落盘读取）；② MA/MACD/RSI/乖离率/量能/关键价位实算表 | 未拿到原始财报原文时，必须在开头摘要与「数据完整性」节显式标红说明，严禁装作一手核验 |
-| **阶段 2** | `references/sector_checklists.md` | 商业四问（收入/支出/造血/现金跑道）+ 行业清单核查 + 竞品时间账对比表 | 缺同行明细时标明对比口径限制 |
-| **阶段 3** | `references/valuation_and_redteam.md`（第一节） | 财务红旗 + 治理/股东信用双栏核查 + **3 条可量化 Kill Switch** | 禁止跳过红队直接写看多结论 |
+| **阶段 2** | `references/sector_checklists.md`（可选加速：`scripts/fetch_neodata.py --preset overview`） | 商业四问（收入/支出/造血/现金跑道）+ 行业清单核查 + 竞品时间账对比表 | 缺同行明细时标明对比口径限制 |
+| **阶段 3** | `references/valuation_and_redteam.md`（第一节；可选加速：`scripts/fetch_neodata.py --preset redteam`） | 财务红旗 + 治理/股东信用双栏核查 + **3 条可量化 Kill Switch** | 禁止跳过红队直接写看多结论 |
 | **阶段 4** | `scripts/fetch_sentiment.py` + `references/valuation_and_redteam.md`（第二节） | 东方财富股吧 50+ 样本情绪温度 + 互动易/雪球/集思录/B 站（美股 Reddit/Seeking Alpha）分歧与核查表 | 至少基于 15 条以上有效样本判读；遇登录墙立即停止，**严禁把「未搜到」写成「该平台客观没有讨论」** |
-| **阶段 5** | `references/valuation_and_redteam.md`（第三、四节）+ `scripts/render_sotp_svg.py` | ① 统一币种的四档 SOTP 估值表与必答三问；② **国内外投行/卖方目标价全景表 + 卖方盲区拆解**；③ 嵌入 SVG 估值标尺图 | 无公开卖方覆盖时如实标注「暂无公开主流卖方覆盖」，严禁编造机构目标价 |
+| **阶段 5** | `references/valuation_and_redteam.md`（第三、四、五节）+ `scripts/render_sotp_svg.py`（可选加速：`scripts/fetch_neodata.py --preset street`） | ① 统一币种的四档 SOTP 估值表与必答三问；② **国内外投行/卖方目标价全景表 + 卖方盲区拆解**；③ 嵌入 SVG 估值标尺图 + 通过 6 条估值自检红线 | 无公开卖方覆盖时如实标注「暂无公开主流卖方覆盖」，严禁编造机构目标价 |
 | **阶段 6** | 交叉对照阶段 1 & 阶段 5 | 左侧赔率视角 + 右侧趋势视角（含乖离率追高警示与防守位） | 严禁出现「未查到持仓/无法给建议」类无关提示 |
 | **阶段 7** | `assets/template_pro.html` 或 `template_elder.html` + `scripts/export_pdf.py` | 催化剂日期表（可导出 `.ics`）+ 零残留占位符 HTML + A4 PDF（无浏览器则保留 HTML） | 落盘前必须校验 `{{` 残留为 0，且正文未另插 `<style>` |
 
@@ -183,4 +213,4 @@ flowchart TD
 
 - **单点快答**（如「今天量价怎么样」「某竞品进度如何」）：只执行对应单一阶段，简洁直答。
 - **快捷体检**（如「这只票跑一个看看」）：执行 **阶段 1（量化技术面体检）+ 阶段 2/3（最新财报、公告催化与核心排雷）+ 阶段 6（双视角交易计划）**，一屏直出。
-- **完整立项深度研究**（如「帮我系统深度研究 XX 公司」「整理完整版报告给家里长辈看」）：按 **7 个阶段**完整推进（含公告原文归档、竞品时间账、社区舆论核查、四档 SOTP、日历同步与 HTML+PDF 落盘），重大落盘或推送日历前先给方案确认。
+- **完整立项深度研究**（如「帮我系统深度研究 XX 公司」「整理完整版报告给家里长辈看」）：按 **7 个阶段**完整推进（含公告原文归档、竞品时间账、社区舆论核查、四档 SOTP、催化剂 `.ics` 日历导出与 HTML+PDF 落盘），重大落盘前先给方案确认。
