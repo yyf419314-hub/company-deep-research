@@ -14,6 +14,7 @@ examples_zh:
 examples_en:
   - "Run a full deep research report on Tencent (00700.HK) with HTML and A4 PDF"
   - "Quick check on NVDA: technicals, latest filings red flags, and trade plan"
+  - "Turn Kweichow Moutai (600519.SH) research into a plain-language large-print report for family"
 ---
 
 # 通用上市公司深度研究流程（Company Deep Research）
